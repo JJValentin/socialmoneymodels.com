@@ -6,6 +6,7 @@ html {scroll-behavior:auto} body {overflow-x:visible} .guide-masthead {backgroun
 .ask a.btn {cursor:pointer}
 .ask button:disabled {opacity:1;cursor:not-allowed}
 .foot > .col {padding-inline:0}
+.guide-masthead a:focus-visible { outline-color: var(--accent); }
 
 
 /* Reserve the full drawing before it loads; contain preserves every edge. */
