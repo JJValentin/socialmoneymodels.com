@@ -31,14 +31,23 @@
     var nEmail = notify.querySelector('input[type=email]');
     var nError = notify.querySelector('.notify__error');
     var nNote = notify.querySelector('.notify__note');
+    var nSubmit = notify.querySelector('[type=submit]');
+    var nHint = nNote.textContent;
+    var nPending = false;
+    var notifyLock = function (on) {
+      nPending = on;
+      nSubmit.disabled = on;
+      nEmail.readOnly = on;
+    };
     notifyOpen.addEventListener('click', function (e) {
       e.preventDefault();
       notify.hidden = false;
       notifyOpen.setAttribute('aria-expanded', 'true');
       nEmail.focus();
     });
-    notify.addEventListener('submit', function (e) {
+    notify.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (nPending) return;
       var v = nEmail.value.trim();
       if (!v || !nEmail.checkValidity()) {
         nEmail.setAttribute('aria-invalid', 'true');
@@ -50,7 +59,19 @@
       nError.textContent = '';
       var notifyData = { source: 'echoos' };
       try { notifyData.attribution = window.leadAttribution.get(); } catch (err) {}
-      record(v, notifyData);
+      // Success and the lead event wait for the confirmed save. On failure the address stays for a retry.
+      var submitHadFocus = document.activeElement === nSubmit;
+      notifyLock(true);
+      if (submitHadFocus) nEmail.focus({ preventScroll: true });
+      nNote.textContent = 'Saving your email...';
+      var saved = await record(v, notifyData);
+      notifyLock(false);
+      if (!saved) {
+        nNote.textContent = nHint;
+        nError.textContent = 'I couldn’t confirm that your email was saved. Please try again.';
+        if (notify.contains(document.activeElement)) nEmail.focus({ preventScroll: true });
+        return;
+      }
       lead('echoos_notify');
       notify.querySelector('.notify__row').hidden = true;
       nNote.textContent = 'You’re on the list. I’ll email you when EchoOS opens.';
